@@ -17,7 +17,7 @@ export function CourseGallery({ images, alt, badge }: { images: string[]; alt: s
       <div className="relative aspect-square overflow-hidden rounded-[22px] border border-border-c">
         <Image src={current} alt={alt} fill priority sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover" />
         {badge && (
-          <span className="absolute start-4 top-4 z-10 flex h-[76px] w-[76px] items-center justify-center rounded-full bg-rose-600 px-2 text-center text-[15px] font-extrabold leading-tight text-white shadow-lg ring-4 ring-white/80 sm:h-[88px] sm:w-[88px] sm:text-[17px]">
+          <span className="absolute left-4 top-4 z-10 flex h-[76px] w-[76px] items-center justify-center rounded-full bg-rose-600 px-2 text-center text-[15px] font-extrabold leading-tight text-white shadow-lg ring-4 ring-white/80 sm:h-[88px] sm:w-[88px] sm:text-[17px]">
             {badge}
           </span>
         )}
