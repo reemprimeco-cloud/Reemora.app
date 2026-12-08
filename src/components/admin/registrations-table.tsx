@@ -92,16 +92,26 @@ export function RegistrationsTable({
   initialRows,
   adminEmail,
   initialCourseId,
+  pastScheduleIds = [],
 }: {
   initialRows: RegistrationRow[];
   adminEmail: string;
+  /** Cohorts that are finished (Completed/Cancelled, or archived with nothing new since). Hidden unless "Show past runs" is on. */
+  pastScheduleIds?: string[];
   /** Course cohort to open on (e.g. from a dashboard card); wins over the remembered one. */
   initialCourseId?: string;
 }) {
   const [rows, setRows] = React.useState(initialRows);
   const groups = React.useMemo(() => groupByCourse(rows), [rows]);
+  const pastSet = React.useMemo(() => new Set(pastScheduleIds), [pastScheduleIds]);
+  // A link straight to a past run (e.g. a dashboard card) opens with past runs shown.
+  const [showPast, setShowPast] = React.useState(() => !!initialCourseId && pastSet.has(initialCourseId));
+  const visibleGroups = React.useMemo(() => (showPast ? groups : groups.filter((g) => !pastSet.has(g.scheduleId))), [groups, pastSet, showPast]);
+  const pastCount = React.useMemo(() => groups.filter((g) => pastSet.has(g.scheduleId)).length, [groups, pastSet]);
   const [courseId, setCourseId] = React.useState<string>(() =>
-    initialCourseId && groups.some((g) => g.scheduleId === initialCourseId) ? initialCourseId : groups[0]?.scheduleId ?? ""
+    initialCourseId && groups.some((g) => g.scheduleId === initialCourseId)
+      ? initialCourseId
+      : (groups.find((g) => !pastSet.has(g.scheduleId)) ?? groups[0])?.scheduleId ?? ""
   );
   const [mailClient, setMailClient] = React.useState<MailClient>("default");
   React.useEffect(() => {
@@ -109,7 +119,7 @@ export function RegistrationsTable({
     try {
       if (initialCourseId && groups.some((g) => g.scheduleId === initialCourseId)) return;
       const saved = window.localStorage.getItem(COURSE_KEY);
-      if (saved && groups.some((g) => g.scheduleId === saved)) setCourseId(saved);
+      if (saved && groups.some((g) => g.scheduleId === saved && !pastSet.has(g.scheduleId))) setCourseId(saved);
     } catch {
       /* private mode */
     }
@@ -117,8 +127,8 @@ export function RegistrationsTable({
   }, []);
   // Keep a valid selection if the chosen course loses its last registration.
   React.useEffect(() => {
-    if (groups.length && !groups.some((g) => g.scheduleId === courseId)) setCourseId(groups[0].scheduleId);
-  }, [groups, courseId]);
+    if (visibleGroups.length && !visibleGroups.some((g) => g.scheduleId === courseId)) setCourseId(visibleGroups[0].scheduleId);
+  }, [visibleGroups, courseId]);
   function chooseCourse(id: string) {
     setCourseId(id);
     try {
@@ -127,8 +137,8 @@ export function RegistrationsTable({
       /* private mode */
     }
   }
-  const group = groups.find((g) => g.scheduleId === courseId) ?? null;
-  const courseRows = React.useMemo(() => rows.filter((r) => r.course_schedule_id === courseId), [rows, courseId]);
+  const group = visibleGroups.find((g) => g.scheduleId === courseId) ?? null;
+  const courseRows = React.useMemo(() => (group ? rows.filter((r) => r.course_schedule_id === courseId) : []), [rows, courseId, group]);
   const activeRows = courseRows.filter((r) => ACTIVE.includes(r.status));
   const confirmedSeats = courseRows.filter((r) => r.status === "confirmed").reduce((n, r) => n + r.seats, 0);
   const emails = Array.from(new Set(activeRows.map((r) => r.email.trim().toLowerCase()).filter(Boolean)));
@@ -279,7 +289,7 @@ export function RegistrationsTable({
     <div>
       {/* Course picker: one list per course, never mixed. */}
       <div role="tablist" aria-label="Course" className="mb-4 flex gap-2 overflow-x-auto pb-1 print:hidden">
-        {groups.map((g) => {
+        {visibleGroups.map((g) => {
           const active = g.scheduleId === courseId;
           return (
             <button
@@ -299,8 +309,25 @@ export function RegistrationsTable({
             </button>
           );
         })}
+        {pastCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowPast((v) => !v)}
+            aria-pressed={showPast}
+            className="flex min-h-[44px] shrink-0 items-center rounded-xl border border-dashed border-border-c px-4 py-2 text-[12.5px] font-semibold text-ink-soft transition hover:border-blue-400 hover:text-blue-600"
+          >
+            {showPast ? "Hide past runs" : `Show past runs (${pastCount})`}
+          </button>
+        )}
       </div>
 
+      {!group && (
+        <p className="rounded-2xl border border-border-c bg-surface px-6 py-10 text-center text-ink-soft">
+          No current runs have registrations. Past runs are tucked away. Tap &ldquo;Show past runs&rdquo; to see them.
+        </p>
+      )}
+
+      {group && (<>
       {/* Per-course toolbar */}
       <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl border border-border-c bg-surface-alt p-4 print:hidden">
         <div className="me-auto text-sm">
@@ -510,6 +537,7 @@ export function RegistrationsTable({
         </table>
       </div>
     </div>
+      </>)}
     </div>
   );
 }

@@ -70,6 +70,7 @@ function secondInstallmentOf(r: DbRow): RegistrationRow["second_installment"] {
 export default async function AdminRegistrationsPage({ searchParams }: { searchParams: Promise<{ course?: string }> }) {
   const { course: initialCourseId } = await searchParams;
   let rows: RegistrationRow[] = [];
+  let pastScheduleIds: string[] = [];
   const settings = await getWebsiteSettings();
 
   if (isSupabaseConfigured) {
@@ -88,6 +89,28 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
       )
       .order("created_at", { ascending: false });
     const raw = (data as unknown as DbRow[]) ?? [];
+    // Finished runs are tucked away on the page: Completed/Cancelled cohorts,
+    // and cohorts archived with no registration made after the archive.
+    const scheduleIds = [...new Set(raw.map((r) => r.course_schedule_id))];
+    if (scheduleIds.length) {
+      const [{ data: schedStatus }, { data: archived }] = await Promise.all([
+        supabase.from("course_schedule").select("id, status").in("id", scheduleIds),
+        supabase.from("course_archive").select("course_schedule_id, archived_at").in("course_schedule_id", scheduleIds),
+      ]);
+      const latestReg = new Map<string, string>();
+      for (const r of raw) {
+        if ((latestReg.get(r.course_schedule_id) ?? "") < r.created_at) latestReg.set(r.course_schedule_id, r.created_at);
+      }
+      const archivedAt = new Map<string, string>();
+      for (const a of archived ?? []) {
+        if (a.course_schedule_id && (archivedAt.get(a.course_schedule_id) ?? "") < a.archived_at) archivedAt.set(a.course_schedule_id, a.archived_at);
+      }
+      const ended = new Set((schedStatus ?? []).filter((x) => x.status === "completed" || x.status === "cancelled").map((x) => x.id));
+      pastScheduleIds = scheduleIds.filter((id) => {
+        const a = archivedAt.get(id);
+        return ended.has(id) || (a !== undefined && a >= (latestReg.get(id) ?? ""));
+      });
+    }
     rows = raw.map((r) => ({
       id: r.id,
       full_name: r.full_name,
@@ -118,7 +141,7 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
         Each course has its own list: pick it above the table to see, contact or print only its participants. Use the status dropdown on each row to move a registration through Pending → Accepted → Cancelled / Refunded / No-show / Waitlist. For UPayments registrations, status is a label only — seats are freed/reserved automatically by the payment webhook. For WhatsApp (manual) registrations, moving to Accepted reserves a seat and moving away from it releases the seat back, since there&apos;s no webhook to do that for you. For a split-payment registration where the student withdraws after paying the first half, use <strong>Waive</strong> next to the 2nd installment to stop chasing the remaining half — it won&apos;t be charged and the reminder job will skip it.
         </p>
       </details>
-      <RegistrationsTable initialRows={rows} adminEmail={settings.contact_email} initialCourseId={initialCourseId} />
+      <RegistrationsTable initialRows={rows} adminEmail={settings.contact_email} initialCourseId={initialCourseId} pastScheduleIds={pastScheduleIds} />
     </div>
   );
 }

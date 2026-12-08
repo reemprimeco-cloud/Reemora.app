@@ -6,6 +6,8 @@ All notable changes to the Reemora platform are documented in this file. Format 
 
 ### Fixed
 
+- **Registrations: finished runs are tucked away.** Runs that are Completed or Cancelled, or archived with no new registrations since, no longer show as tabs. A **Show past runs (n)** button reveals them.
+
 - **Completed cohorts no longer offer Register.** When a course's run is Completed or Cancelled, the course page, course card and register page show "Course ended" instead of the Register button (the payment API already refused it). With no upcoming run, the site now shows the most recent run rather than the oldest.
 
 ### Added
