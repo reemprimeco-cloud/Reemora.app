@@ -26,7 +26,7 @@ export function CourseCard({ course }: { course: CourseWithRelations }) {
   return (
     <div className="group flex flex-col overflow-hidden rounded-[22px] border border-border-c bg-surface transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl">
       <div className="relative aspect-square overflow-hidden bg-blue-100">
-        <span className="absolute left-3.5 top-3.5 z-10 rounded-full bg-white px-3 py-1 text-xs font-bold text-blue-600 shadow-sm">
+        <span className={`absolute left-3.5 z-10 rounded-full bg-white px-3 py-1 text-xs font-bold text-blue-600 shadow-sm ${original != null ? "bottom-3.5" : "top-3.5"}`}>
           {levelLabel}
         </span>
         <span className="absolute right-3.5 top-3.5 z-10 flex items-baseline gap-2 rounded-full bg-navy-800 px-3.5 py-1.5 text-[13px] font-bold text-white" dir="ltr">
@@ -36,7 +36,7 @@ export function CourseCard({ course }: { course: CourseWithRelations }) {
           {formatMoney(price, course.currency)}
         </span>
         {original != null && (
-          <span className="absolute bottom-3.5 start-3.5 z-10 rounded-full bg-rose-600 px-3 py-1 text-xs font-bold text-white shadow-sm">
+          <span className="absolute left-3.5 top-3.5 z-10 flex h-[92px] w-[92px] items-center justify-center rounded-full bg-rose-600 px-2 text-center text-[18px] font-extrabold leading-tight text-white shadow-lg ring-4 ring-white/80">
             {interpolate(dict.courseCard.percentOff, { percent: percentOff })}
           </span>
         )}
