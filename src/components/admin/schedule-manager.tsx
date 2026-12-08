@@ -4,23 +4,26 @@ import * as React from "react";
 import { CalendarClock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { CourseSchedule, CourseWithRelations, ScheduleStatus } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatMoney } from "@/lib/utils";
+import { effectivePrice } from "@/lib/course-utils";
 import { useCloseOnEscape } from "@/lib/use-close-on-escape";
 
-type Row = CourseSchedule & { courseTitle: string };
+type Row = CourseSchedule & { courseTitle: string; coursePrice: number; currency: string };
 
 export function ScheduleManager({ courses }: { courses: CourseWithRelations[] }) {
   const [rows, setRows] = React.useState<Row[]>(
-    courses.flatMap((c) => c.schedules.map((s) => ({ ...s, courseTitle: c.title })))
+    courses.flatMap((c) => c.schedules.map((s) => ({ ...s, courseTitle: c.title, coursePrice: c.price, currency: c.currency })))
   );
   const [editing, setEditing] = React.useState<{ courseId: string; courseTitle: string; schedule: CourseSchedule | null } | null>(null);
 
-  function upsertRow(courseTitle: string, schedule: CourseSchedule) {
+  function upsertRow(courseId: string, courseTitle: string, schedule: CourseSchedule) {
+    const course = courses.find((c) => c.id === courseId);
+    const extra = { courseTitle, coursePrice: course?.price ?? 0, currency: course?.currency ?? "KWD" };
     setRows((prev) => {
       const exists = prev.some((r) => r.id === schedule.id);
       const next = exists
-        ? prev.map((r) => (r.id === schedule.id ? { ...schedule, courseTitle } : r))
-        : [...prev, { ...schedule, courseTitle }];
+        ? prev.map((r) => (r.id === schedule.id ? { ...schedule, ...extra } : r))
+        : [...prev, { ...schedule, ...extra }];
       return next.sort((a, b) => (a.start_date ?? "9999").localeCompare(b.start_date ?? "9999"));
     });
   }
@@ -56,6 +59,7 @@ export function ScheduleManager({ courses }: { courses: CourseWithRelations[] })
                 <th className="px-6 py-3.5 text-left">Days</th>
                 <th className="px-6 py-3.5 text-left">Time</th>
                 <th className="px-6 py-3.5 text-left">Location</th>
+                <th className="px-6 py-3.5 text-left">Price</th>
                 <th className="px-6 py-3.5 text-left">Seats</th>
                 <th className="px-6 py-3.5 text-left">Status</th>
                 <th className="px-6 py-3.5 text-left">Actions</th>
@@ -71,6 +75,19 @@ export function ScheduleManager({ courses }: { courses: CourseWithRelations[] })
                     <td className="px-6 py-3.5">{r.session_days}</td>
                     <td className="px-6 py-3.5">{r.session_time}</td>
                     <td className="px-6 py-3.5">{r.location || "—"}</td>
+                    <td className="whitespace-nowrap px-6 py-3.5">
+                      {(() => {
+                        const { price, original, percentOff } = effectivePrice(r.coursePrice, r);
+                        return original != null ? (
+                          <span className="flex flex-col">
+                            <span className="font-semibold text-rose-600">{formatMoney(price, r.currency)} <span className="text-xs">(−{percentOff}%)</span></span>
+                            <span className="text-xs text-ink-soft line-through">{formatMoney(original, r.currency)}</span>
+                          </span>
+                        ) : (
+                          formatMoney(r.coursePrice, r.currency)
+                        );
+                      })()}
+                    </td>
                     <td className="px-6 py-3.5">{r.seats_available}/{r.seats_total}</td>
                     <td className="px-6 py-3.5">
                       <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-600">{r.status}</span>
@@ -89,7 +106,7 @@ export function ScheduleManager({ courses }: { courses: CourseWithRelations[] })
                 ))
               ) : (
                 <tr>
-                  <td colSpan={9} className="px-6 py-8 text-center text-ink-soft">No cohorts scheduled yet.</td>
+                  <td colSpan={10} className="px-6 py-8 text-center text-ink-soft">No cohorts scheduled yet.</td>
                 </tr>
               )}
             </tbody>
@@ -101,10 +118,12 @@ export function ScheduleManager({ courses }: { courses: CourseWithRelations[] })
         <ScheduleModal
           courseId={editing.courseId}
           courseTitle={editing.courseTitle}
+          coursePrice={courses.find((c) => c.id === editing.courseId)?.price ?? 0}
+          currency={courses.find((c) => c.id === editing.courseId)?.currency ?? "KWD"}
           schedule={editing.schedule}
           onClose={() => setEditing(null)}
           onSaved={(schedule) => {
-            upsertRow(editing.courseTitle, schedule);
+            upsertRow(editing.courseId, editing.courseTitle, schedule);
             setEditing(null);
           }}
         />
@@ -116,12 +135,16 @@ export function ScheduleManager({ courses }: { courses: CourseWithRelations[] })
 function ScheduleModal({
   courseId,
   courseTitle,
+  coursePrice,
+  currency,
   schedule,
   onClose,
   onSaved,
 }: {
   courseId: string;
   courseTitle: string;
+  coursePrice: number;
+  currency: string;
   schedule: CourseSchedule | null;
   onClose: () => void;
   onSaved: (schedule: CourseSchedule) => void;
@@ -132,14 +155,23 @@ function ScheduleModal({
   const [time, setTime] = React.useState(schedule?.session_time ?? "");
   const [location, setLocation] = React.useState(schedule?.location ?? "");
   const [seatsTotal, setSeatsTotal] = React.useState(schedule?.seats_total ?? 20);
+  const [discount, setDiscount] = React.useState(schedule?.discount_price != null ? String(schedule.discount_price) : "");
   const [status, setStatus] = React.useState<ScheduleStatus>(schedule?.status ?? "upcoming");
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError("");
+
+    const discountText = discount.trim();
+    const discountPrice = discountText === "" ? null : Number(discountText);
+    if (discountPrice !== null && (!Number.isFinite(discountPrice) || discountPrice < 0 || discountPrice >= coursePrice)) {
+      setError(`Discount price must be lower than the regular price (${formatMoney(coursePrice, currency)}). Leave it empty for no discount.`);
+      return;
+    }
+
+    setSaving(true);
     const supabase = createClient();
 
     const payload = {
@@ -150,6 +182,7 @@ function ScheduleModal({
       session_time: time,
       location: location.trim() || null,
       seats_total: seatsTotal,
+      discount_price: discountPrice,
       status,
     };
 
@@ -225,6 +258,20 @@ function ScheduleModal({
           <div>
             <label htmlFor="s-seats" className="mb-1.5 block text-[13.5px] font-semibold">Total Seats</label>
             <input id="s-seats" type="number" min={1} required value={seatsTotal} onChange={(e) => setSeatsTotal(parseInt(e.target.value) || 1)} className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="s-discount" className="mb-1.5 block text-[13.5px] font-semibold">
+              Discount Price <span className="font-normal text-ink-soft">(optional)</span>
+            </label>
+            <input id="s-discount" type="number" min={0} step={0.01} inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder={`Regular price: ${formatMoney(coursePrice, currency)}`} className={inputClass} />
+            <p className="mt-1 text-xs text-ink-soft">
+              {(() => {
+                const { price, original, percentOff } = effectivePrice(coursePrice, { discount_price: discount.trim() === "" ? null : Number(discount) });
+                return original != null
+                  ? `Shown as ${formatMoney(original, currency)} → ${formatMoney(price, currency)} (${percentOff}% off) and charged at checkout.`
+                  : "Shows the regular price crossed out next to this price on the course page and register form.";
+              })()}
+            </p>
           </div>
           <div>
             <label htmlFor="s-status" className="mb-1.5 block text-[13.5px] font-semibold">Status</label>

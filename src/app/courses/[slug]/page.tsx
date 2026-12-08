@@ -11,7 +11,7 @@ import { CourseGallery } from "@/components/course-gallery";
 import { MetaViewContent } from "@/components/meta-view-content";
 import { getCourseBySlug, getCourses } from "@/lib/data/courses";
 import { getTestimonialsForCourse } from "@/lib/data/testimonials";
-import { courseImageSrc, formatDuration, primarySchedule } from "@/lib/course-utils";
+import { courseImageSrc, effectivePrice, formatDuration, primarySchedule } from "@/lib/course-utils";
 import { getWebsiteSettings } from "@/lib/data/settings";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { getLang, getDict } from "@/lib/i18n/get-lang";
@@ -60,6 +60,7 @@ export default async function CourseDetailPage({ params }: Props) {
 
   const image = courseImageSrc(course);
   const schedule = primarySchedule(course);
+  const { price, original, percentOff } = effectivePrice(course.price, schedule);
   const levelKey = LEVEL_KEY[course.level];
   const levelLabel = levelKey ? dict.coursesPage[levelKey] : course.level;
 
@@ -83,7 +84,7 @@ export default async function CourseDetailPage({ params }: Props) {
     }),
     offers: {
       "@type": "Offer",
-      price: course.price,
+      price,
       priceCurrency: course.currency,
       availability: schedule && schedule.seats_available > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
     },
@@ -118,7 +119,7 @@ export default async function CourseDetailPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(courseJsonLd) }}
       />
-      <MetaViewContent courseId={course.id} courseTitle={course.title} price={course.price} currency={course.currency} />
+      <MetaViewContent courseId={course.id} courseTitle={course.title} price={price} currency={course.currency} />
       <SiteHeader />
       <main className="pb-20 pt-[130px]">
         <div className="mx-auto max-w-[1180px] px-6">
@@ -179,7 +180,17 @@ export default async function CourseDetailPage({ params }: Props) {
             </div>
 
             <div className="sticky top-[100px] rounded-[22px] border border-border-c bg-surface p-7.5">
-              <h2 className={course.installments_enabled ? "mb-1.5 text-2xl font-bold" : "mb-4.5 text-2xl font-bold"}>{formatMoney(course.price, course.currency)}</h2>
+              <div className={course.installments_enabled ? "mb-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1" : "mb-4.5 flex flex-wrap items-baseline gap-x-3 gap-y-1"}>
+                <h2 className="text-2xl font-bold" dir="ltr">{formatMoney(price, course.currency)}</h2>
+                {original != null && (
+                  <>
+                    <span className="text-base font-semibold text-ink-soft line-through" dir="ltr">{formatMoney(original, course.currency)}</span>
+                    <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                      {interpolate(dict.courseCard.percentOff, { percent: percentOff })}
+                    </span>
+                  </>
+                )}
+              </div>
               {course.installments_enabled && (
                 <p className="mb-4.5 inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-600">{dict.courseDetail.installmentsAvailable}</p>
               )}

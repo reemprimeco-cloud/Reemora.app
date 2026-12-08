@@ -18,6 +18,23 @@ export function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+/** Price per seat for a cohort. A cohort's optional discount_price wins when
+ *  it is lower than the course price; otherwise the course price applies.
+ *  `original` is the struck-through price to show (null = no discount).
+ *  Shared by the site (display) and the payment API (authoritative). */
+export function effectivePrice(
+  coursePrice: number,
+  schedule: { discount_price?: number | null } | null | undefined
+): { price: number; original: number | null; percentOff: number } {
+  const raw = schedule?.discount_price;
+  const discounted = raw == null ? NaN : Number(raw);
+  if (Number.isFinite(discounted) && discounted >= 0 && discounted < coursePrice) {
+    const price = round2(discounted);
+    return { price, original: coursePrice, percentOff: Math.max(1, Math.round((1 - price / coursePrice) * 100)) };
+  }
+  return { price: coursePrice, original: null, percentOff: 0 };
+}
+
 /** Splits a total into two installments: half now, half later. The second
  *  half absorbs any rounding remainder so the two always sum exactly to
  *  `total` (e.g. 15.01 -> 7.50 + 7.51, never 7.51 rounding twice). */

@@ -429,6 +429,7 @@ export interface Database {
           location: string | null;
           seats_total: number;
           seats_available: number;
+          discount_price: number | null;
           status: "upcoming" | "ongoing" | "completed" | "cancelled";
           created_at: string;
           updated_at: string;
@@ -443,6 +444,7 @@ export interface Database {
           location?: string | null;
           seats_total?: number;
           seats_available?: number;
+          discount_price?: number | null;
           status?: "upcoming" | "ongoing" | "completed" | "cancelled";
           created_at?: string;
           updated_at?: string;

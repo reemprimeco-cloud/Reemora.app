@@ -8,7 +8,7 @@ import { formatDate, formatMoney } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/context";
 import { interpolate } from "@/lib/i18n/dictionaries";
-import { computeOrderTotal, computeSplitPayment, MULTI_SEAT_DISCOUNT_THRESHOLD, type Attendee } from "@/lib/course-utils";
+import { computeOrderTotal, computeSplitPayment, effectivePrice, MULTI_SEAT_DISCOUNT_THRESHOLD, type Attendee } from "@/lib/course-utils";
 import type { PaymentPlan } from "@/lib/types";
 import { track, toMetaValue } from "@/lib/meta";
 
@@ -54,7 +54,8 @@ export function RegisterForm({
   const seats = 1 + extraAttendees.length;
   const maxSeats = Math.min(MAX_SEATS, schedule.seats_available);
   const canAddSeat = seats < maxSeats;
-  const { subtotal, discount, total } = computeOrderTotal(course.price, seats);
+  const { price: unitPrice, original: originalPrice, percentOff } = effectivePrice(course.price, schedule);
+  const { subtotal, discount, total } = computeOrderTotal(unitPrice, seats);
   const isSplit = paymentMode === "upayment" && paymentPlan === "split_50_50";
   const { dueNow, dueLater } = computeSplitPayment(total);
 
@@ -206,7 +207,13 @@ export function RegisterForm({
             <p className="mb-1.5 text-[13.5px] font-semibold">{t.course}</p>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl border border-border-c bg-surface-alt px-4 py-3.5">
               <span className="text-[15px] font-semibold">{course.title}</span>
-              <span className="text-[15px] font-bold text-blue-600" dir="ltr">{formatMoney(course.price, course.currency)}</span>
+              <span className="flex items-baseline gap-2 text-[15px] font-bold text-blue-600" dir="ltr">
+                {originalPrice != null && <span className="text-[13px] font-semibold text-ink-soft line-through">{formatMoney(originalPrice, course.currency)}</span>}
+                {formatMoney(unitPrice, course.currency)}
+                {originalPrice != null && (
+                  <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white">{interpolate(dict.courseCard.percentOff, { percent: percentOff })}</span>
+                )}
+              </span>
             </div>
             <p className="mt-1 text-xs text-ink-soft">{seatsLeftText}</p>
           </div>
@@ -373,12 +380,22 @@ export function RegisterForm({
 
       <div className="rounded-2xl bg-surface-alt p-6.5 lg:sticky lg:top-[100px]">
         <h2 className="mb-4 text-lg font-bold">{t.orderSummary}</h2>
-        {[
+        {([
           [t.course, course.title],
           [t.startDate, formatDate(schedule.start_date, lang)],
-          [t.pricePerSeat, formatMoney(course.price, course.currency)],
+          [
+            t.pricePerSeat,
+            originalPrice != null ? (
+              <span key="price" dir="ltr">
+                <span className="me-2 font-normal text-ink-soft line-through">{formatMoney(originalPrice, course.currency)}</span>
+                {formatMoney(unitPrice, course.currency)}
+              </span>
+            ) : (
+              formatMoney(unitPrice, course.currency)
+            ),
+          ],
           [t.seatsLabel, String(seats)],
-        ].map(([label, value]) => (
+        ] as Array<[string, React.ReactNode]>).map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 border-b border-border-c py-2.5 text-sm">
             <span className="text-ink-soft">{label}</span>
             <span className="text-end font-semibold">{value}</span>

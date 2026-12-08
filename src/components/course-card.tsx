@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Clock, CalendarDays, Users } from "lucide-react";
 import type { CourseWithRelations } from "@/lib/types";
 import { formatDate, formatMoney } from "@/lib/utils";
-import { courseImageSrc, formatDuration, primarySchedule } from "@/lib/course-utils";
+import { courseImageSrc, effectivePrice, formatDuration, primarySchedule } from "@/lib/course-utils";
 import { useLanguage } from "@/lib/i18n/context";
 import { interpolate } from "@/lib/i18n/dictionaries";
 
@@ -18,6 +18,7 @@ const LEVEL_KEY: Record<string, "beginner" | "intermediate" | "advanced"> = {
 export function CourseCard({ course }: { course: CourseWithRelations }) {
   const image = courseImageSrc(course);
   const schedule = primarySchedule(course);
+  const { price, original, percentOff } = effectivePrice(course.price, schedule);
   const { dict, lang } = useLanguage();
   const levelKey = LEVEL_KEY[course.level];
   const levelLabel = levelKey ? dict.coursesPage[levelKey] : course.level;
@@ -28,9 +29,17 @@ export function CourseCard({ course }: { course: CourseWithRelations }) {
         <span className="absolute left-3.5 top-3.5 z-10 rounded-full bg-white px-3 py-1 text-xs font-bold text-blue-600 shadow-sm">
           {levelLabel}
         </span>
-        <span className="absolute right-3.5 top-3.5 z-10 rounded-full bg-navy-800 px-3.5 py-1.5 text-[13px] font-bold text-white">
-          {formatMoney(course.price, course.currency)}
+        <span className="absolute right-3.5 top-3.5 z-10 flex items-baseline gap-2 rounded-full bg-navy-800 px-3.5 py-1.5 text-[13px] font-bold text-white" dir="ltr">
+          {original != null && (
+            <span className="text-[11.5px] font-semibold text-white/60 line-through">{formatMoney(original, course.currency)}</span>
+          )}
+          {formatMoney(price, course.currency)}
         </span>
+        {original != null && (
+          <span className="absolute bottom-3.5 start-3.5 z-10 rounded-full bg-rose-600 px-3 py-1 text-xs font-bold text-white shadow-sm">
+            {interpolate(dict.courseCard.percentOff, { percent: percentOff })}
+          </span>
+        )}
         <Image
           src={image}
           alt={course.title}

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { createUPaymentInvoice } from "@/lib/upayment";
 import { isSupabaseConfigured } from "@/lib/data/seed-courses";
-import { computeOrderTotal, computeSplitPayment, type Attendee } from "@/lib/course-utils";
+import { computeOrderTotal, computeSplitPayment, effectivePrice, type Attendee } from "@/lib/course-utils";
 import { formatMoney } from "@/lib/utils";
 import { sendTelegramNotification } from "@/lib/telegram";
 import { sameName } from "@/lib/registration-match";
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
 
   const { data: schedule, error: scheduleError } = await supabase
     .from("course_schedule")
-    .select("id, seats_available, status, courses(id, slug, title, price, currency, is_published, registration_open, installments_enabled)")
+    .select("id, seats_available, status, discount_price, courses(id, slug, title, price, currency, is_published, registration_open, installments_enabled)")
     .eq("id", courseScheduleId)
     .maybeSingle();
 
@@ -132,7 +132,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { subtotal, discount, total } = computeOrderTotal(course.price, seats);
+  const { subtotal, discount, total } = computeOrderTotal(effectivePrice(course.price, schedule).price, seats);
   const isFree = total <= 0;
 
   // Duplicate guard: the same person pressing Register again (after an
