@@ -9,7 +9,7 @@ import { CourseGallery } from "@/components/course-gallery";
 import { MetaViewContent } from "@/components/meta-view-content";
 import { getCourseBySlug, getCourses } from "@/lib/data/courses";
 import { getTestimonialsForCourse } from "@/lib/data/testimonials";
-import { courseImageSrc, effectivePrice, formatDuration, primarySchedule } from "@/lib/course-utils";
+import { cohortEnded, courseImageSrc, effectivePrice, formatDuration, primarySchedule } from "@/lib/course-utils";
 import { getWebsiteSettings } from "@/lib/data/settings";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { getLang, getDict } from "@/lib/i18n/get-lang";
@@ -206,6 +206,14 @@ export default async function CourseDetailPage({ params }: Props) {
                 >
                   {dict.courseDetail.registrationLocked}
                   <p className="mt-1 text-xs font-normal text-ink-soft">{dict.courseDetail.registrationLockedHint}</p>
+                </div>
+              ) : cohortEnded(schedule) ? (
+                <div
+                  role="note"
+                  className="mt-5.5 rounded-xl border border-border-c bg-surface-alt px-4 py-3.5 text-center text-sm font-semibold text-ink-soft"
+                >
+                  {dict.courseDetail.cohortEnded}
+                  <p className="mt-1 text-xs font-normal text-ink-soft">{dict.courseDetail.cohortEndedHint}</p>
                 </div>
               ) : schedule && schedule.seats_available > 0 ? (
                 <Link

@@ -68,11 +68,19 @@ export function formatDuration(
   return parts.length ? parts.join(" · ") : labels.tba;
 }
 
-/** The cohort to show/register for by default: nearest upcoming, else the first schedule.
- *  Pure and dependency-free so it's safe to import from client components. */
+/** The cohort to show/register for by default: nearest upcoming, else a run
+ *  in progress, else the most recent one (schedules arrive sorted by start
+ *  date). Pure and dependency-free so it's safe to import from client components. */
 export function primarySchedule(course: CourseWithRelations): CourseSchedule | null {
   const upcoming = course.schedules.find((s) => s.status === "upcoming");
-  return upcoming ?? course.schedules[0] ?? null;
+  const ongoing = course.schedules.find((s) => s.status === "ongoing");
+  return upcoming ?? ongoing ?? course.schedules[course.schedules.length - 1] ?? null;
+}
+
+/** A finished or cancelled run can no longer be registered for (the payment
+ *  API refuses it too), so the site shows "ended" instead of Register. */
+export function cohortEnded(schedule: { status: string } | null | undefined): boolean {
+  return schedule?.status === "completed" || schedule?.status === "cancelled";
 }
 
 /** Slugs that have a matching hand-drawn placeholder illustration in /public/images/courses. */

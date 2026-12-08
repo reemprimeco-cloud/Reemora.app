@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeOrderTotal, effectivePrice } from "./course-utils";
+import { cohortEnded, computeOrderTotal, effectivePrice } from "./course-utils";
 
 describe("effectivePrice", () => {
   it("uses the course price when there is no discount", () => {
@@ -19,5 +19,15 @@ describe("effectivePrice", () => {
   it("allows a free cohort price and feeds the order total", () => {
     expect(effectivePrice(100, { discount_price: 0 }).percentOff).toBe(100);
     expect(computeOrderTotal(effectivePrice(100, { discount_price: 80 }).price, 2).total).toBe(152);
+  });
+});
+
+describe("cohortEnded", () => {
+  it("is true only for completed or cancelled runs", () => {
+    expect(cohortEnded({ status: "completed" })).toBe(true);
+    expect(cohortEnded({ status: "cancelled" })).toBe(true);
+    expect(cohortEnded({ status: "upcoming" })).toBe(false);
+    expect(cohortEnded({ status: "ongoing" })).toBe(false);
+    expect(cohortEnded(null)).toBe(false);
   });
 });

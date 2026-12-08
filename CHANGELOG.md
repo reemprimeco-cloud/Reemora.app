@@ -4,6 +4,10 @@ All notable changes to the Reemora platform are documented in this file. Format 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Completed cohorts no longer offer Register.** When a course's run is Completed or Cancelled, the course page, course card and register page show "Course ended" instead of the Register button (the payment API already refused it). With no upcoming run, the site now shows the most recent run rather than the oldest.
+
 ### Added
 
 - **Cohort discount price.** Admin → Schedule has an optional *Discount Price* per cohort. The course card, course page and register form show it with the regular price crossed out and a "% off" tag, and checkout charges it (migration 0039).

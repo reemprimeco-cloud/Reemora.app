@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { getCourseBySlug, getCourses } from "@/lib/data/courses";
-import { primarySchedule } from "@/lib/course-utils";
+import { cohortEnded, primarySchedule } from "@/lib/course-utils";
 import { getWebsiteSettings } from "@/lib/data/settings";
 import { RegisterForm } from "@/components/register-form";
 import { getLang, getDict } from "@/lib/i18n/get-lang";
@@ -34,6 +34,8 @@ export default async function RegisterPage({ params }: Props) {
   const schedule = primarySchedule(course);
   if (!schedule) notFound();
   const dict = getDict(lang);
+  const ended = cohortEnded(schedule);
+  const closed = !course.registration_open || ended;
 
   return (
     <>
@@ -41,15 +43,15 @@ export default async function RegisterPage({ params }: Props) {
       <main className="pb-20 pt-[130px]">
         <div className="mx-auto max-w-[1180px] px-6">
           <Link
-            href={course.registration_open ? "/courses" : `/courses/${course.slug}`}
+            href={closed ? `/courses/${course.slug}` : "/courses"}
             className="-my-2.5 mb-2.5 inline-flex min-h-[40px] items-center gap-1.5 py-2.5 text-sm font-semibold text-blue-600 hover:underline"
           >
-            <ArrowLeft size={15} className="rtl:rotate-180" aria-hidden="true" /> {course.registration_open ? dict.registerPage.back : dict.registerPage.lockedBack}
+            <ArrowLeft size={15} className="rtl:rotate-180" aria-hidden="true" /> {closed ? dict.registerPage.lockedBack : dict.registerPage.back}
           </Link>
-          {!course.registration_open ? (
+          {closed ? (
             <div className="mx-auto max-w-xl rounded-[22px] border border-border-c bg-surface p-7.5 text-center">
-              <h1 className="mb-3 text-[24px] font-bold sm:text-3xl">{dict.registerPage.lockedTitle}</h1>
-              <p className="text-ink-soft">{dict.registerPage.lockedBody}</p>
+              <h1 className="mb-3 text-[24px] font-bold sm:text-3xl">{ended ? dict.registerPage.endedTitle : dict.registerPage.lockedTitle}</h1>
+              <p className="text-ink-soft">{ended ? dict.registerPage.endedBody : dict.registerPage.lockedBody}</p>
             </div>
           ) : (
             <>

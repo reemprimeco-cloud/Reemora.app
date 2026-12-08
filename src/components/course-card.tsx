@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Clock, CalendarDays, Users } from "lucide-react";
 import type { CourseWithRelations } from "@/lib/types";
 import { formatDate, formatMoney } from "@/lib/utils";
-import { courseImageSrc, effectivePrice, formatDuration, primarySchedule } from "@/lib/course-utils";
+import { cohortEnded, courseImageSrc, effectivePrice, formatDuration, primarySchedule } from "@/lib/course-utils";
 import { useLanguage } from "@/lib/i18n/context";
 import { interpolate } from "@/lib/i18n/dictionaries";
 
@@ -79,7 +79,7 @@ export function CourseCard({ course }: { course: CourseWithRelations }) {
           >
             {dict.courseCard.details}
           </Link>
-          {course.registration_open ? (
+          {course.registration_open && !cohortEnded(schedule) ? (
             <Link
               href={`/register/${course.slug}`}
               className="flex min-h-[44px] flex-1 items-center justify-center rounded-full border-2 border-transparent bg-blue-500 px-4 py-2.5 text-center text-sm font-semibold text-white transition active:scale-[0.98] hover:bg-navy-800"
@@ -91,7 +91,7 @@ export function CourseCard({ course }: { course: CourseWithRelations }) {
               aria-disabled="true"
               className="flex min-h-[44px] flex-1 cursor-not-allowed items-center justify-center rounded-full border-2 border-border-c bg-surface-alt px-4 py-2.5 text-center text-sm font-semibold text-ink-soft"
             >
-              {dict.courseCard.registrationLocked}
+              {cohortEnded(schedule) ? dict.courseCard.ended : dict.courseCard.registrationLocked}
             </span>
           )}
         </div>
