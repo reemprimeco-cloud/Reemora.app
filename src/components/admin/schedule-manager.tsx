@@ -8,6 +8,14 @@ import { formatDate, formatMoney } from "@/lib/utils";
 import { effectivePrice } from "@/lib/course-utils";
 import { useCloseOnEscape } from "@/lib/use-close-on-escape";
 
+// Light pills so they read on both the light and dark admin themes.
+const STATUS_BADGE: Record<ScheduleStatus, string> = {
+  upcoming: "bg-[#dbe7fb] text-[#1d3f78]",
+  ongoing: "bg-green-100 text-green-800",
+  completed: "bg-slate-200 text-slate-700",
+  cancelled: "bg-red-100 text-red-700",
+};
+
 type Row = CourseSchedule & { courseTitle: string; coursePrice: number; currency: string };
 
 export function ScheduleManager({ courses }: { courses: CourseWithRelations[] }) {
@@ -90,7 +98,7 @@ export function ScheduleManager({ courses }: { courses: CourseWithRelations[] })
                     </td>
                     <td className="px-6 py-3.5">{r.seats_available}/{r.seats_total}</td>
                     <td className="px-6 py-3.5">
-                      <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-600">{r.status}</span>
+                      <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${STATUS_BADGE[r.status]}`}>{r.status}</span>
                     </td>
                     <td className="px-6 py-3.5">
                       <button
