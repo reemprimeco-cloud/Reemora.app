@@ -129,6 +129,7 @@ export default async function CourseDetailPage({ params }: Props) {
               <CourseGallery
                 images={[image, ...(course.gallery_images ?? []).filter((g) => g && g !== image)]}
                 alt={course.title}
+                badge={original != null ? interpolate(dict.courseCard.percentOff, { percent: percentOff }) : null}
               />
               <span className="mb-3 inline-flex rounded-full bg-blue-100 px-3.5 py-1.5 text-[13px] font-bold uppercase tracking-wider text-blue-600">
                 {course.category?.name ?? dict.courseDetail.categoryFallback} · {levelLabel}
