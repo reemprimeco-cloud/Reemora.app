@@ -4,9 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Star } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { InquiryModal } from "@/components/inquiry-modal";
 import { WaitlistModal } from "@/components/waitlist-modal";
-import { PrivateSessionModal } from "@/components/private-session-modal";
 import { CourseGallery } from "@/components/course-gallery";
 import { MetaViewContent } from "@/components/meta-view-content";
 import { getCourseBySlug, getCourses } from "@/lib/data/courses";
@@ -218,12 +216,6 @@ export default async function CourseDetailPage({ params }: Props) {
               ) : (
                 <WaitlistModal courseId={course.id} courseScheduleId={schedule?.id ?? null} courseTitle={course.title} />
               )}
-              <div className="mt-3">
-                <InquiryModal courseId={course.id} courseScheduleId={schedule?.id ?? null} courseTitle={course.title} />
-              </div>
-              <div className="mt-3">
-                <PrivateSessionModal courseId={course.id} courseTitle={course.title} />
-              </div>
             </div>
           </div>
         </div>

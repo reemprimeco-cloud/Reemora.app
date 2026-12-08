@@ -45,6 +45,10 @@ All notable changes to the Reemora platform are documented in this file. Format 
 - Homepage motion: a floating "Back to top" button after the first screen (48px, safe-area aware, smooth unless motion is reduced), the stats band counts up when it scrolls into view, and section reveals use a softer fade for the heavier blocks.
 - PWA: 192/512 px icons (plus maskable variants), manifest shortcuts, an `/offline` fallback page served by the shared service worker, and an Add-to-Home-Screen card in Lounge settings.
 
+### Removed
+
+- **Course page:** the "Ask about this course / Register your interest" and "Request a private session" buttons. The inquiry and private-session inboxes in the admin keep their existing records.
+
 ### Changed
 
 - Conversion forms polished: the registration page is titled "Complete your registration" (it was "Reserve your seat", the same as the no-payment Reserve page), the course line is a read-only summary instead of a disabled input (which also fixes clipped text in Arabic), the total due is shown directly above the Register button on phones, trust badges use real icons and only appear when a card checkout follows (WhatsApp mode gets its own note), phone and email fields are left-to-right with the right keyboards in Arabic, the terms checkbox is 20px, back links are 40px rows, and the contact page's email is a real link.
