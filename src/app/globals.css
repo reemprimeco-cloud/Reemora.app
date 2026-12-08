@@ -34,6 +34,19 @@
   --ink-soft: #93a1bd;
 }
 
+/* Dark mode: the pale-blue badge/pill style (bg-blue-100 + text-blue-600) is
+   a near-black chip with dim blue text on the dark surface and was hard to
+   read ("Pay in 2 installments", status badges, active tabs). Render those
+   pills light, and lift plain blue text so links and prices stay legible.
+   :not(:hover) leaves the hover:* utilities (e.g. fill blue on hover) working. */
+.dark .text-blue-600:not(:hover) {
+  color: #8db3ea;
+}
+.dark .bg-blue-100.text-blue-600:not(:hover) {
+  background-color: #dbe7fb;
+  color: #1d3f78;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
