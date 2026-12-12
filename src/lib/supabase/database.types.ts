@@ -522,6 +522,7 @@ export interface Database {
       registrations: {
         Row: {
           id: string;
+          invoice_no: number;
           course_schedule_id: string;
           user_id: string | null;
           full_name: string;
@@ -539,6 +540,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          invoice_no?: number;
           course_schedule_id: string;
           user_id?: string | null;
           full_name: string;

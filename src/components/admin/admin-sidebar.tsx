@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, BookOpen, CalendarClock, ClipboardList, LogOut, Tags, GraduationCap, Quote, Mail, Settings, Briefcase, HelpCircle, UserPlus, ListOrdered, CalendarPlus, Menu, X, Printer, Archive, Users, ShieldAlert, Trophy, Swords, ScrollText, Send, Library } from "lucide-react";
+import { LayoutDashboard, BookOpen, CalendarClock, ClipboardList, LogOut, Tags, GraduationCap, Quote, Mail, Settings, Briefcase, HelpCircle, UserPlus, ListOrdered, CalendarPlus, Menu, X, Printer, Archive, Users, ShieldAlert, Trophy, Swords, ScrollText, Send, Library, Receipt } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/admin/schedule", label: "Scheduling", icon: CalendarClock },
   { href: "/admin/registrations", label: "Registrations", icon: ClipboardList },
   { href: "/admin/attendance", label: "Attendance Sheet", icon: Printer },
+  { href: "/admin/statements", label: "Invoices & Statements", icon: Receipt },
   { href: "/admin/archive", label: "Course Archive", icon: Archive },
   { href: "/admin/reservations", label: "Seat Reservations", icon: UserPlus },
   { href: "/admin/waitlist", label: "Waitlist", icon: ListOrdered },

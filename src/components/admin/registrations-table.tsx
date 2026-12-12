@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { MessageCircle, Phone, Trash2, BellOff, Printer, Mail, Copy } from "lucide-react";
+import Link from "next/link";
+import { MessageCircle, Phone, Trash2, BellOff, Printer, Mail, Copy, FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { type MailClient, mailtoAllHref, openGmail, readMailClient, storeMailClient } from "@/lib/admin/mail";
@@ -336,6 +337,12 @@ export function RegistrationsTable({
             {activeRows.length} active · {confirmedSeats} confirmed seat{confirmedSeats === 1 ? "" : "s"}
           </p>
         </div>
+        <Link
+          href={`/admin/statements?schedule=${courseId}`}
+          className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-border-c bg-surface px-4 py-2 text-sm font-semibold transition hover:border-blue-400 hover:text-blue-600"
+        >
+          <FileText size={14} aria-hidden="true" /> Statement
+        </Link>
         <button onClick={() => window.print()} className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-blue-500 bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-800">
           <Printer size={14} aria-hidden="true" /> Print list
         </button>
@@ -491,6 +498,14 @@ export function RegistrationsTable({
                       >
                         <Phone size={13} aria-hidden="true" />
                       </a>
+                      <Link
+                        href={`/admin/invoices/${r.id}`}
+                        aria-label={`Invoice for ${r.full_name}`}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-border-c bg-surface hover:border-blue-400 hover:text-blue-600"
+                        title="Open invoice"
+                      >
+                        <FileText size={13} aria-hidden="true" />
+                      </Link>
                       <button
                         onClick={() => handleDelete(r)}
                         disabled={Boolean(deleting[r.id])}

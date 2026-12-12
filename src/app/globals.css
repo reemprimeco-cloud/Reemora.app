@@ -34,6 +34,17 @@
   --ink-soft: #93a1bd;
 }
 
+/* Printed documents (invoice, statements): A4, and keep background colours
+   (badges, table headers) when saving as PDF. */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+.print-exact {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 /* Dark mode: the pale-blue badge/pill style (bg-blue-100 + text-blue-600) is
    a near-black chip with dim blue text on the dark surface and was hard to
    read ("Pay in 2 installments", status badges, active tabs). Render those
